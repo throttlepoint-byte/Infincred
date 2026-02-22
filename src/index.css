@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-infincred-blue: #004a99;
+  --color-infincred-yellow: #ffc107;
+  --color-infincred-dark: #1a1a1a;
+  --color-vibrant-purple: #7c3aed;
+  --color-vibrant-pink: #db2777;
+  --color-vibrant-teal: #0d9488;
+  --color-vibrant-orange: #ea580c;
+}
+
+@layer base {
+  body {
+    @apply font-sans text-infincred-dark bg-slate-50;
+  }
+}
+
+.glass-nav {
+  @apply bg-white/70 backdrop-blur-xl border-b border-white/20 sticky top-0 z-50;
+}
+
+.btn-primary {
+  @apply bg-gradient-to-r from-infincred-blue to-blue-700 text-white px-6 py-3 rounded-xl font-bold transition-all hover:shadow-lg hover:shadow-blue-200 active:scale-95;
+}
+
+.btn-secondary {
+  @apply border-2 border-infincred-blue/20 text-infincred-blue px-6 py-3 rounded-xl font-bold transition-all hover:bg-blue-50 active:scale-95 bg-white;
+}
+
+.card-hover {
+  @apply transition-all duration-500 hover:shadow-2xl hover:shadow-blue-100 hover:-translate-y-2 border border-white rounded-3xl p-8 bg-white/80 backdrop-blur-sm;
+}
+
+.vibrant-gradient {
+  @apply bg-gradient-to-br from-infincred-blue via-blue-700 to-vibrant-purple;
+}
+
+.vibrant-text {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-infincred-blue to-vibrant-purple font-extrabold;
+}
