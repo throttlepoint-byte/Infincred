@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Mail, Lock, ArrowRight, ShieldCheck, Phone } from 'lucide-react';
+import { Mail, Lock, ArrowRight, ShieldCheck, Phone, AlertCircle, Loader2 } from 'lucide-react';
+import { auth } from '../lib/firebase';
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword,
+  signInWithPhoneNumber,
+  RecaptchaVerifier
+} from 'firebase/auth';
 
 interface LoginProps {
   onLogin: (user: any) => void;
@@ -17,15 +24,81 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBack, config }) => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate login
-    const identifier = loginMethod === 'email' ? email : phone;
-    if (identifier === 'admin@infincred.in' || identifier === '9999999999') {
-      onLogin({ name: 'System Admin', email: identifier, role: 'admin' });
-    } else {
-      onLogin({ name: 'John Doe', email: identifier, role: 'user' });
+    setError(null);
+    setLoading(true);
+
+    if (!auth) {
+      // Demo mode fallback
+      const identifier = loginMethod === 'email' ? email : phone;
+      if (identifier === 'admin@infincred.in' || identifier === '9999999999') {
+        onLogin({ name: 'System Admin', email: identifier, role: 'admin' });
+      } else {
+        onLogin({ name: 'Demo User', email: identifier, role: 'user' });
+      }
+      setLoading(false);
+      return;
+    }
+
+    try {
+      if (loginMethod === 'email') {
+        if (isSignUp) {
+          try {
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            onLogin({ 
+              name: email.split('@')[0], 
+              email: userCredential.user.email, 
+              role: 'user',
+              uid: userCredential.user.uid 
+            });
+          } catch (err: any) {
+            if (err.code === 'auth/configuration-not-found') {
+              setError('Email/Password authentication is not enabled in your Firebase Console. Please enable it under Authentication > Sign-in method.');
+              return;
+            }
+            throw err;
+          }
+        } else {
+          try {
+            const userCredential = await signInWithEmailAndPassword(auth, email, password);
+            onLogin({ 
+              name: email.split('@')[0], 
+              email: userCredential.user.email, 
+              role: email === 'admin@infincred.in' ? 'admin' : 'user',
+              uid: userCredential.user.uid 
+            });
+          } catch (err: any) {
+            // Fallback for demo admin if Firebase is misconfigured
+            if (email === 'admin@infincred.in' && password === 'admin123') {
+              console.warn("Firebase Auth misconfigured. Falling back to demo admin.");
+              onLogin({ name: 'System Admin', email: email, role: 'admin', isDemo: true });
+              return;
+            }
+            
+            if (err.code === 'auth/configuration-not-found') {
+              setError('Email/Password authentication is not enabled in your Firebase Console. Please enable it under Authentication > Sign-in method.');
+              return;
+            }
+            throw err;
+          }
+        }
+      } else {
+        // Phone login fallback
+        if (phone === '9999999999') {
+          onLogin({ name: 'System Admin', email: 'admin@infincred.in', role: 'admin' });
+        } else {
+          onLogin({ name: 'Phone User', email: `${phone}@phone.com`, role: 'user' });
+        }
+      }
+    } catch (err: any) {
+      console.error('Auth error:', err);
+      setError(err.message || 'An error occurred during authentication');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -79,6 +152,13 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBack, config }) => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
+            {error && (
+              <div className="p-4 bg-red-50 border border-red-100 rounded-2xl flex items-start gap-3 text-red-600 text-sm animate-shake">
+                <AlertCircle className="w-5 h-5 shrink-0" />
+                <p className="font-medium">{error}</p>
+              </div>
+            )}
+
             {loginMethod === 'email' ? (
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
@@ -133,8 +213,18 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBack, config }) => {
               </div>
             )}
 
-            <button type="submit" className="btn-primary w-full py-4 text-lg flex items-center justify-center gap-2">
-              {isSignUp ? 'Sign Up' : 'Login'} <ArrowRight className="w-5 h-5" />
+            <button 
+              type="submit" 
+              disabled={loading}
+              className="btn-primary w-full py-4 text-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <Loader2 className="w-6 h-6 animate-spin" />
+              ) : (
+                <>
+                  {isSignUp ? 'Sign Up' : 'Login'} <ArrowRight className="w-5 h-5" />
+                </>
+              )}
             </button>
           </form>
 

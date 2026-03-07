@@ -13,7 +13,7 @@ import {
 
 interface EligibilityProps {
   onBack: () => void;
-  onApply: () => void;
+  onApply: (data?: any) => void;
   config: {
     minIncome: number;
     maxEmiRatio: number;
@@ -171,7 +171,12 @@ export const LoanEligibility: React.FC<EligibilityProps> = ({ onBack, onApply, c
                       </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <button onClick={onApply} className="btn-primary py-4">Apply Now</button>
+                      <button onClick={() => onApply({
+                        type: formData.loanType,
+                        amount: Math.round(result.amount).toString(),
+                        tenure: '60',
+                        purpose: 'Personal Use'
+                      })} className="btn-primary py-4">Apply Now</button>
                       <button onClick={() => setStep(1)} className="btn-secondary py-4">Recalculate</button>
                     </div>
                   </>

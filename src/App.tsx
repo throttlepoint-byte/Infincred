@@ -23,13 +23,17 @@ import {
   Instagram,
   Phone,
   Mail,
-  MapPin
+  MapPin,
+  LogOut
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Login } from './components/Login';
 import { Dashboard } from './components/Dashboard';
 import { AdminDashboard } from './components/AdminDashboard';
 import { LoanEligibility } from './components/LoanEligibility';
+import { auth } from './lib/firebase';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { syncUser, getSettings, updateSettings, subscribeToSettings } from './services/firestoreService';
 
 type ViewState = 'landing' | 'login' | 'dashboard' | 'admin' | 'eligibility';
 
@@ -411,6 +415,8 @@ const Footer = () => {
 export default function App() {
   const [view, setView] = useState<ViewState>('landing');
   const [user, setUser] = useState<any>(null);
+  const userRef = React.useRef<any>(null);
+  const [loading, setLoading] = useState(true);
   const [processingFee, setProcessingFee] = useState(2500);
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [platformConfig, setPlatformConfig] = useState({
@@ -420,8 +426,73 @@ export default function App() {
     maxEmiRatio: 0.5,
   });
 
+  useEffect(() => {
+    const unsubscribe = subscribeToSettings((settings) => {
+      if (settings) {
+        if (settings.processingFee) setProcessingFee(settings.processingFee);
+        if (settings.platformConfig) setPlatformConfig(settings.platformConfig);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setLoading(true);
+      if (firebaseUser) {
+        const isAdmin = firebaseUser.email === 'admin@infincred.in';
+        const userData = {
+          name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
+          email: firebaseUser.email,
+          role: isAdmin ? 'admin' : 'user',
+          uid: firebaseUser.uid
+        };
+        setUser(userData);
+        userRef.current = userData;
+        await syncUser(userData);
+
+        setView(prev => {
+          if (prev === 'login' || prev === 'landing') {
+            return isAdmin ? 'admin' : 'dashboard';
+          }
+          return prev;
+        });
+      } else {
+        // Only clear if not a demo user
+        if (!userRef.current?.isDemo) {
+          setUser(null);
+          userRef.current = null;
+          setView(prev => {
+            if (prev !== 'eligibility' && prev !== 'login') {
+              return 'landing';
+            }
+            return prev;
+          });
+        }
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const handleUpdateProcessingFee = async (fee: number) => {
+    setProcessingFee(fee);
+    await updateSettings({ processingFee: fee });
+  };
+
+  const handleUpdatePlatformConfig = async (config: any) => {
+    setPlatformConfig(config);
+    await updateSettings({ platformConfig: config });
+  };
+
   const handleLogin = (userData: any) => {
     setUser(userData);
+    userRef.current = userData;
     if (userData.role === 'admin') {
       setView('admin');
     } else {
@@ -430,11 +501,30 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const handleLogout = () => {
-    setUser(null);
-    setView('landing');
-    window.scrollTo(0, 0);
+  const handleLogout = async () => {
+    try {
+      if (auth) {
+        await signOut(auth);
+      }
+      setUser(null);
+      userRef.current = null;
+      setView('landing');
+      window.scrollTo(0, 0);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 border-4 border-infincred-blue border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-infincred-blue font-black tracking-widest uppercase text-xs">Loading InfinCred...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (view === 'login') {
     return (
@@ -467,9 +557,9 @@ export default function App() {
         user={user} 
         onLogout={handleLogout} 
         processingFee={processingFee} 
-        setProcessingFee={setProcessingFee}
+        setProcessingFee={handleUpdateProcessingFee}
         platformConfig={platformConfig}
-        setPlatformConfig={setPlatformConfig}
+        setPlatformConfig={handleUpdatePlatformConfig}
       />
     );
   }

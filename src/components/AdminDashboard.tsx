@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Users, 
   FileText, 
@@ -12,9 +12,13 @@ import {
   LayoutDashboard,
   Settings,
   BarChart3,
-  ShieldCheck
+  ShieldCheck,
+  Trash2,
+  Mail,
+  Calendar
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
+import { getAllLoans, updateLoanStatus, deleteLoan, getAllUsers, deleteUser } from '../services/firestoreService';
 
 interface AdminDashboardProps {
   user: any;
@@ -77,13 +81,51 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     maxEmiRatio: platformConfig.maxEmiRatio.toString(),
   });
 
-  const allApplications = [
-    { id: 'LN-8821', user: 'John Doe', type: 'Personal Loan', amount: '₹5,00,000', status: 'Approved', date: '21 Feb 2024' },
-    { id: 'LN-7742', user: 'Jane Smith', type: 'Education Loan', amount: '₹12,00,000', status: 'Pending', date: '18 Feb 2024' },
-    { id: 'LN-9910', user: 'Robert Wilson', type: 'Business Loan', amount: '₹25,00,000', status: 'Pending', date: '20 Feb 2024' },
-    { id: 'LN-5521', user: 'Michael Brown', type: 'Personal Loan', amount: '₹2,00,000', status: 'Completed', date: '15 Jan 2024' },
-    { id: 'LN-4412', user: 'Sarah Davis', type: 'Business Loan', amount: '₹10,00,000', status: 'Rejected', date: '10 Dec 2023' },
-  ];
+  const [allApplications, setAllApplications] = useState<any[]>([]);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedUser, setSelectedUser] = useState<any>(null);
+
+  useEffect(() => {
+    const unsubLoans = getAllLoans((loans) => {
+      setAllApplications(loans);
+      setLoading(false);
+    });
+    const unsubUsers = getAllUsers((users) => {
+      setAllUsers(users);
+    });
+    return () => {
+      unsubLoans();
+      unsubUsers();
+    };
+  }, []);
+
+  const handleStatusUpdate = async (loanId: string, status: string) => {
+    try {
+      await updateLoanStatus(loanId, status);
+    } catch (error) {
+      console.error('Error updating status:', error);
+    }
+  };
+
+  const handleDeleteLoan = async (loanId: string) => {
+    if (window.confirm('Are you sure you want to delete this application?')) {
+      try {
+        await deleteLoan(loanId);
+      } catch (error) {
+        console.error('Error deleting loan:', error);
+      }
+    }
+  };
+
+  const stats = {
+    totalDisbursed: allApplications
+      .filter(app => app.status === 'Approved' || app.status === 'Completed')
+      .reduce((sum, app) => sum + parseInt(app.amount.replace(/[^0-9]/g, '') || '0'), 0),
+    activeApps: allApplications.length,
+    totalCustomers: allUsers.length,
+    pendingApps: allApplications.filter(app => app.status === 'Pending').length
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -176,7 +218,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
               <AdminStatCard 
                 label="Total Disbursed" 
-                value="₹124.5 Cr" 
+                value={`₹${(stats.totalDisbursed / 10000000).toFixed(2)} Cr`} 
                 trend="+18.2%" 
                 icon={TrendingUp} 
                 color="bg-blue-50 text-blue-600" 
@@ -184,7 +226,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               />
               <AdminStatCard 
                 label="Active Applications" 
-                value="1,284" 
+                value={stats.activeApps.toLocaleString()} 
                 trend="+5.4%" 
                 icon={FileText} 
                 color="bg-purple-50 text-purple-600" 
@@ -192,7 +234,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               />
               <AdminStatCard 
                 label="Total Customers" 
-                value="45,290" 
+                value={stats.totalCustomers.toLocaleString()} 
                 trend="+12.1%" 
                 icon={Users} 
                 color="bg-green-50 text-green-600" 
@@ -200,7 +242,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               />
               <AdminStatCard 
                 label="Pending Approvals" 
-                value="156" 
+                value={stats.pendingApps.toLocaleString()} 
                 icon={Clock} 
                 color="bg-orange-50 text-orange-600" 
                 gradient="bg-orange-600"
@@ -225,6 +267,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <th className="px-6 py-4 font-bold">ID</th>
                       <th className="px-6 py-4 font-bold">Customer</th>
                       <th className="px-6 py-4 font-bold">Loan Type</th>
+                      <th className="px-6 py-4 font-bold">Purpose</th>
                       <th className="px-6 py-4 font-bold">Amount</th>
                       <th className="px-6 py-4 font-bold">Status</th>
                       <th className="px-6 py-4 font-bold">Actions</th>
@@ -233,10 +276,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <tbody className="divide-y divide-gray-100">
                     {allApplications.slice(0, 5).map((app) => (
                       <tr key={app.id} className="hover:bg-gray-50 transition-colors">
-                        <td className="px-6 py-4 font-semibold text-gray-900">{app.id}</td>
-                        <td className="px-6 py-4 text-gray-600">{app.user}</td>
+                        <td className="px-6 py-4 font-semibold text-gray-900">{app.id.slice(-6)}</td>
+                        <td className="px-6 py-4 text-gray-600">{app.userName || 'Unknown'}</td>
                         <td className="px-6 py-4 text-gray-600">{app.type}</td>
-                        <td className="px-6 py-4 font-bold text-gray-900">{app.amount}</td>
+                        <td className="px-6 py-4 text-gray-500 text-sm truncate max-w-[150px]" title={app.purpose}>{app.purpose}</td>
+                        <td className="px-6 py-4 font-bold text-gray-900">₹{parseInt(app.amount).toLocaleString()}</td>
                         <td className="px-6 py-4">
                           <span className={`px-3 py-1 rounded-full text-xs font-bold ${
                             app.status === 'Approved' ? 'bg-green-50 text-green-600' : 
@@ -249,11 +293,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex gap-2">
-                            <button className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Approve">
+                            <button 
+                              onClick={() => handleStatusUpdate(app.id, 'Approved')}
+                              className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Approve"
+                            >
                               <CheckCircle className="w-5 h-5" />
                             </button>
-                            <button className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Reject">
+                            <button 
+                              onClick={() => handleStatusUpdate(app.id, 'Rejected')}
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Reject"
+                            >
                               <XCircle className="w-5 h-5" />
+                            </button>
+                            <button 
+                              onClick={() => handleDeleteLoan(app.id)}
+                              className="p-1.5 text-gray-400 hover:bg-gray-50 rounded-lg transition-colors" title="Delete"
+                            >
+                              <Trash2 className="w-5 h-5" />
                             </button>
                           </div>
                         </td>
@@ -264,6 +320,138 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
           </>
+        ) : activeTab === 'applications' ? (
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-gray-100">
+              <h3 className="font-bold text-gray-900">All Applications</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+                    <th className="px-6 py-4 font-bold">ID</th>
+                    <th className="px-6 py-4 font-bold">Customer</th>
+                    <th className="px-6 py-4 font-bold">Loan Type</th>
+                    <th className="px-6 py-4 font-bold">Purpose</th>
+                    <th className="px-6 py-4 font-bold">Amount</th>
+                    <th className="px-6 py-4 font-bold">Status</th>
+                    <th className="px-6 py-4 font-bold">Date</th>
+                    <th className="px-6 py-4 font-bold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {allApplications.map((app) => (
+                    <tr key={app.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-6 py-4 font-semibold text-gray-900">{app.id.slice(-6)}</td>
+                      <td className="px-6 py-4 text-gray-600">{app.userName || 'Unknown'}</td>
+                      <td className="px-6 py-4 text-gray-600">{app.type}</td>
+                      <td className="px-6 py-4 text-gray-500 text-sm truncate max-w-[200px]" title={app.purpose}>{app.purpose}</td>
+                      <td className="px-6 py-4 font-bold text-gray-900">₹{parseInt(app.amount).toLocaleString()}</td>
+                      <td className="px-6 py-4">
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          app.status === 'Approved' ? 'bg-green-50 text-green-600' : 
+                          app.status === 'Pending' ? 'bg-orange-50 text-orange-600' : 
+                          app.status === 'Rejected' ? 'bg-red-50 text-red-600' :
+                          'bg-blue-50 text-blue-600'
+                        }`}>
+                          {app.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-gray-500 text-sm">{app.date}</td>
+                      <td className="px-6 py-4">
+                        <div className="flex gap-2">
+                          <button 
+                            onClick={() => handleStatusUpdate(app.id, 'Approved')}
+                            className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Approve"
+                          >
+                            <CheckCircle className="w-5 h-5" />
+                          </button>
+                          <button 
+                            onClick={() => handleStatusUpdate(app.id, 'Rejected')}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Reject"
+                          >
+                            <XCircle className="w-5 h-5" />
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteLoan(app.id)}
+                            className="p-1.5 text-gray-400 hover:bg-gray-50 rounded-lg transition-colors" title="Delete"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : activeTab === 'customers' ? (
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-gray-100">
+              <h3 className="font-bold text-gray-900">All Customers</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+                    <th className="px-6 py-4 font-bold">Name</th>
+                    <th className="px-6 py-4 font-bold">Email</th>
+                    <th className="px-6 py-4 font-bold">Role</th>
+                    <th className="px-6 py-4 font-bold">Joined</th>
+                    <th className="px-6 py-4 font-bold">Last Login</th>
+                    <th className="px-6 py-4 font-bold">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {allUsers.map((u) => (
+                    <tr key={u.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-6 py-4">
+                        <button 
+                          onClick={() => setSelectedUser(u)}
+                          className="flex items-center gap-3 group text-left"
+                        >
+                          <div className="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center text-infincred-blue font-bold text-xs group-hover:bg-infincred-blue group-hover:text-white transition-colors">
+                            {u.name[0]}
+                          </div>
+                          <span className="font-semibold text-gray-900 group-hover:text-infincred-blue transition-colors">{u.name}</span>
+                        </button>
+                      </td>
+                      <td className="px-6 py-4 text-gray-600 flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-gray-400" />
+                        {u.email}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-widest ${u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-700'}`}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-gray-500 text-sm flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-gray-400" />
+                        {u.createdAt?.toDate ? u.createdAt.toDate().toLocaleDateString() : 'N/A'}
+                      </td>
+                      <td className="px-6 py-4 text-gray-500 text-sm">
+                        {u.lastLogin?.toDate ? u.lastLogin.toDate().toLocaleString() : 'N/A'}
+                      </td>
+                      <td className="px-6 py-4">
+                        <button 
+                          onClick={async () => {
+                            if (window.confirm('Are you sure you want to delete this user?')) {
+                              await deleteUser(u.id);
+                            }
+                          }}
+                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Delete User"
+                        >
+                          <Trash2 className="w-5 h-5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         ) : activeTab === 'settings' ? (
           <div className="max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="bg-white/80 backdrop-blur-xl rounded-[2.5rem] border border-white shadow-2xl overflow-hidden">
@@ -393,6 +581,148 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
       </main>
+
+      {/* User Detail Modal */}
+      <AnimatePresence>
+        {selectedUser && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedUser(null)}
+              className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"
+            ></motion.div>
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white w-full max-w-4xl rounded-[2.5rem] shadow-2xl relative z-10 overflow-hidden flex flex-col max-h-[90vh]"
+            >
+              {/* Modal Header */}
+              <div className="p-8 border-b border-gray-100 flex justify-between items-start bg-gray-50/50">
+                <div className="flex items-center gap-6">
+                  <div className="w-20 h-20 bg-infincred-blue rounded-3xl flex items-center justify-center text-white text-3xl font-black shadow-xl shadow-blue-200">
+                    {selectedUser.name[0]}
+                  </div>
+                  <div>
+                    <h2 className="text-3xl font-black text-gray-900 tracking-tight">{selectedUser.name}</h2>
+                    <div className="flex items-center gap-4 mt-2">
+                      <span className="flex items-center gap-1.5 text-gray-500 font-bold text-sm">
+                        <Mail className="w-4 h-4" /> {selectedUser.email}
+                      </span>
+                      <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${selectedUser.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}`}>
+                        {selectedUser.role}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setSelectedUser(null)}
+                  className="p-2 hover:bg-white rounded-xl transition-colors text-gray-400 hover:text-gray-900"
+                >
+                  <XCircle className="w-8 h-8" />
+                </button>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-8 overflow-y-auto">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                  <div className="p-6 bg-gray-50 rounded-3xl border border-gray-100">
+                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Customer ID</p>
+                    <p className="font-bold text-gray-900 font-mono">{selectedUser.id}</p>
+                  </div>
+                  <div className="p-6 bg-gray-50 rounded-3xl border border-gray-100">
+                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Joined Date</p>
+                    <p className="font-bold text-gray-900">
+                      {selectedUser.createdAt?.toDate ? selectedUser.createdAt.toDate().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }) : 'N/A'}
+                    </p>
+                  </div>
+                  <div className="p-6 bg-gray-50 rounded-3xl border border-gray-100">
+                    <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Last Login</p>
+                    <p className="font-bold text-gray-900">
+                      {selectedUser.lastLogin?.toDate ? selectedUser.lastLogin.toDate().toLocaleString() : 'N/A'}
+                    </p>
+                  </div>
+                </div>
+
+                <h3 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-3">
+                  <FileText className="w-6 h-6 text-infincred-blue" />
+                  Application History
+                </h3>
+
+                <div className="bg-white rounded-3xl border border-gray-100 overflow-hidden shadow-sm">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+                        <th className="px-6 py-4 font-bold">ID</th>
+                        <th className="px-6 py-4 font-bold">Type</th>
+                        <th className="px-6 py-4 font-bold">Purpose</th>
+                        <th className="px-6 py-4 font-bold">Amount</th>
+                        <th className="px-6 py-4 font-bold">Status</th>
+                        <th className="px-6 py-4 font-bold">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {allApplications.filter(app => app.userId === selectedUser.id).length > 0 ? (
+                        allApplications.filter(app => app.userId === selectedUser.id).map((app) => (
+                          <tr key={app.id}>
+                            <td className="px-6 py-4 font-bold text-gray-900 font-mono text-sm">{app.id.slice(-6)}</td>
+                            <td className="px-6 py-4 text-gray-600 font-medium">{app.type}</td>
+                            <td className="px-6 py-4 text-gray-500 text-xs truncate max-w-[150px]" title={app.purpose}>{app.purpose}</td>
+                            <td className="px-6 py-4 font-black text-gray-900">₹{parseInt(app.amount).toLocaleString()}</td>
+                            <td className="px-6 py-4">
+                              <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
+                                app.status === 'Approved' ? 'bg-green-50 text-green-600' : 
+                                app.status === 'Pending' ? 'bg-orange-50 text-orange-600' : 
+                                app.status === 'Rejected' ? 'bg-red-50 text-red-600' :
+                                'bg-blue-50 text-blue-600'
+                              }`}>
+                                {app.status}
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 text-gray-500 text-sm font-medium">{app.date}</td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={5} className="px-6 py-12 text-center">
+                            <div className="flex flex-col items-center gap-2">
+                              <Clock className="w-10 h-10 text-gray-200" />
+                              <p className="text-gray-400 font-bold">No applications found for this user.</p>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-8 border-t border-gray-100 bg-gray-50/50 flex justify-end gap-4">
+                <button 
+                  onClick={() => setSelectedUser(null)}
+                  className="px-8 py-3 bg-white border border-gray-200 rounded-2xl font-black text-gray-600 hover:bg-gray-50 transition-all"
+                >
+                  Close
+                </button>
+                <button 
+                  onClick={async () => {
+                    if (window.confirm('Are you sure you want to delete this user and all their data?')) {
+                      await deleteUser(selectedUser.id);
+                      setSelectedUser(null);
+                    }
+                  }}
+                  className="px-8 py-3 bg-red-50 text-red-600 border border-red-100 rounded-2xl font-black hover:bg-red-100 transition-all flex items-center gap-2"
+                >
+                  <Trash2 className="w-5 h-5" /> Delete User
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

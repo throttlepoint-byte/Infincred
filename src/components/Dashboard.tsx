@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LOAN_TYPES, LOAN_TENURES } from '../constants';
 import { LoanEligibility } from './LoanEligibility';
+import { applyForLoan, getUserLoans } from '../services/firestoreService';
 import { 
   LayoutDashboard, 
   FileText, 
@@ -14,6 +15,8 @@ import {
   TrendingUp,
   Clock,
   CheckCircle2,
+  CheckCircle,
+  XCircle,
   AlertCircle,
   Calculator,
   CreditCard,
@@ -52,19 +55,30 @@ const SidebarItem = ({ icon: Icon, label, active = false, onClick }: any) => (
   </button>
 );
 
-const LoanApplicationForm = ({ onCancel, onSuccess }: { onCancel: () => void, onSuccess: () => void }) => {
+const LoanApplicationForm = ({ 
+  onCancel, 
+  onSuccess,
+  initialData,
+  user
+}: { 
+  onCancel: () => void, 
+  onSuccess: () => void,
+  initialData?: any,
+  user: any
+}) => {
   const [step, setStep] = useState(1);
   const [uploadedDocs, setUploadedDocs] = useState<string[]>([]);
   const [formData, setFormData] = useState({
-    type: 'Personal Loan',
-    amount: '',
-    tenure: '24',
-    purpose: '',
+    type: initialData?.type || 'Personal Loan',
+    amount: initialData?.amount || '',
+    tenure: initialData?.tenure || '24',
+    purpose: initialData?.purpose || '',
   });
 
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -79,7 +93,19 @@ const LoanApplicationForm = ({ onCancel, onSuccess }: { onCancel: () => void, on
       }
       setStep(2);
     } else {
-      onSuccess();
+      setSubmitting(true);
+      try {
+        await applyForLoan(user.uid, {
+          ...formData,
+          userName: user.name,
+          userEmail: user.email
+        });
+        onSuccess();
+      } catch (err: any) {
+        setError(err.message || 'Failed to submit application');
+      } finally {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -218,9 +244,10 @@ const LoanApplicationForm = ({ onCancel, onSuccess }: { onCancel: () => void, on
           </button>
           <button 
             type="submit"
-            className="flex-2 px-6 py-4 bg-infincred-blue text-white rounded-xl font-bold hover:bg-blue-800 transition-all shadow-lg shadow-blue-200 flex items-center justify-center gap-2"
+            disabled={submitting}
+            className="flex-2 px-6 py-4 bg-infincred-blue text-white rounded-xl font-bold hover:bg-blue-800 transition-all shadow-lg shadow-blue-200 flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {step === 1 ? 'Next Step' : 'Submit Application'} <ArrowRight className="w-5 h-5" />
+            {submitting ? 'Submitting...' : step === 1 ? 'Next Step' : 'Submit Application'} <ArrowRight className="w-5 h-5" />
           </button>
         </div>
       </form>
@@ -228,7 +255,7 @@ const LoanApplicationForm = ({ onCancel, onSuccess }: { onCancel: () => void, on
   );
 };
 
-const LoanCalculator = ({ onApply }: { onApply: () => void }) => {
+const LoanCalculator = ({ onApply }: { onApply: (data?: any) => void }) => {
   const [amount, setAmount] = useState(500000);
   const [interest, setInterest] = useState(10.5);
   const [tenure, setTenure] = useState(24);
@@ -335,7 +362,12 @@ const LoanCalculator = ({ onApply }: { onApply: () => void }) => {
           </div>
 
           <button 
-            onClick={onApply}
+            onClick={() => onApply({
+              type: 'Personal Loan',
+              amount: amount.toString(),
+              tenure: tenure.toString(),
+              purpose: 'General Purpose'
+            })}
             className="btn-primary w-full mt-10 py-4 shadow-lg shadow-blue-200"
           >
             Apply for this Loan
@@ -404,24 +436,43 @@ const LoanDetailCard = ({ loan }: any) => {
   );
 };
 
+const StatusBadge = ({ status }: { status: string }) => {
+  const config: Record<string, { icon: any, color: string, bg: string }> = {
+    'Approved': { icon: CheckCircle, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    'Pending': { icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50' },
+    'Rejected': { icon: XCircle, color: 'text-rose-600', bg: 'bg-rose-50' },
+    'Completed': { icon: CheckCircle2, color: 'text-blue-600', bg: 'bg-blue-50' },
+  };
+
+  const { icon: Icon, color, bg } = config[status] || { icon: Info, color: 'text-gray-600', bg: 'bg-gray-50' };
+
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${bg} ${color} border border-current/10`}>
+      <Icon className="w-3.5 h-3.5" />
+      {status}
+    </span>
+  );
+};
+
 const ApplicationStatusCard: React.FC<{ loan: any }> = ({ loan }) => {
   const steps = ['Applied', 'Verified', 'Approved', 'Disbursed'];
   const currentStep = loan.status === 'Approved' ? 2 : loan.status === 'Pending' ? 1 : 0;
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-      <div className="flex justify-between items-center mb-6">
+    <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
+      <div className="flex justify-between items-start mb-6">
         <div>
-          <p className="text-[10px] font-bold text-infincred-blue uppercase tracking-wider mb-0.5">{loan.id}</p>
-          <h4 className="font-bold text-gray-900 text-sm">{loan.type}</h4>
+          <p className="text-[10px] font-bold text-infincred-blue uppercase tracking-wider mb-1">{loan.id}</p>
+          <h4 className="font-bold text-gray-900 text-sm mb-2">{loan.type}</h4>
+          <StatusBadge status={loan.status} />
         </div>
         <div className="text-right">
           <p className="font-bold text-gray-900 text-sm">{loan.amount}</p>
-          <p className="text-[10px] text-gray-500">{loan.date}</p>
+          <p className="text-[10px] text-gray-500 mt-1">{loan.date}</p>
         </div>
       </div>
       
-      <div className="relative px-2">
+      <div className="relative px-2 pt-4">
         <div className="absolute top-[5px] left-0 w-full h-0.5 bg-gray-100"></div>
         <div 
           className="absolute top-[5px] left-0 h-0.5 bg-infincred-blue transition-all duration-500" 
@@ -505,13 +556,7 @@ const LoanHistory = ({ loans }: { loans: any[] }) => (
               <td className="px-8 py-6 text-gray-600 font-medium">{loan.type}</td>
               <td className="px-8 py-6 font-black text-infincred-blue">{loan.amount}</td>
               <td className="px-8 py-6">
-                <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                  loan.status === 'Completed' ? 'bg-green-100 text-green-700' : 
-                  loan.status === 'Rejected' ? 'bg-red-100 text-red-700' : 
-                  'bg-gray-100 text-gray-700'
-                }`}>
-                  {loan.status}
-                </span>
+                <StatusBadge status={loan.status} />
               </td>
               <td className="px-8 py-6 text-gray-400 text-sm font-bold text-right">{loan.completionDate}</td>
             </tr>
@@ -640,35 +685,31 @@ export const Dashboard: React.FC<DashboardProps> = ({
   eligibilityConfig
 }) => {
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [applicationInitialData, setApplicationInitialData] = useState<any>(null);
+  const [activeLoans, setActiveLoans] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const activeLoans = [
-    { 
-      id: 'LN-8821', 
-      type: 'Personal Loan', 
-      amount: '₹5,00,000', 
-      status: 'Approved', 
-      date: '21 Feb 2024',
-      disbursalDate: '21 Feb 2024',
-      interestRate: '10.5%',
-      nextEmiDate: '05 Mar 2024'
-    },
-    { 
-      id: 'LN-7742', 
-      type: 'Education Loan', 
-      amount: '₹12,00,000', 
-      status: 'Pending', 
-      date: '18 Feb 2024',
-      disbursalDate: 'TBD',
-      interestRate: '9.2%',
-      nextEmiDate: 'TBD'
-    }
-  ];
+  useEffect(() => {
+    if (!user.uid) return;
+    const unsubscribe = getUserLoans(user.uid, (loans) => {
+      setActiveLoans(loans);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, [user.uid]);
 
-  const pastLoans = [
-    { id: 'LN-5521', type: 'Personal Loan', amount: '₹2,00,000', status: 'Completed', completionDate: '15 Jan 2024' },
-    { id: 'LN-4412', type: 'Business Loan', amount: '₹10,00,000', status: 'Rejected', completionDate: '10 Dec 2023' },
-    { id: 'LN-3301', type: 'Education Loan', amount: '₹5,00,000', status: 'Completed', completionDate: '22 Oct 2023' }
-  ];
+  const handleApplyNewLoan = (defaults?: any) => {
+    setApplicationInitialData(defaults || {
+      type: 'Personal Loan',
+      amount: '100000',
+      tenure: '12',
+      purpose: 'Home Improvement'
+    });
+    setActiveTab('apply');
+  };
+
+  const pastLoans = activeLoans.filter(l => l.status === 'Completed' || l.status === 'Rejected');
+  const currentLoans = activeLoans.filter(l => l.status !== 'Completed' && l.status !== 'Rejected');
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
@@ -692,7 +733,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
             icon={Plus} 
             label="Apply Now" 
             active={activeTab === 'apply'} 
-            onClick={() => setActiveTab('apply')}
+            onClick={() => {
+              setApplicationInitialData(null);
+              setActiveTab('apply');
+            }}
           />
           <SidebarItem 
             icon={Calculator} 
@@ -817,9 +861,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {activeLoans.map((loan) => (
-                    <ApplicationStatusCard key={loan.id} loan={loan} />
-                  ))}
+                  {currentLoans.length > 0 ? (
+                    currentLoans.map((loan) => (
+                      <ApplicationStatusCard key={loan.id} loan={loan} />
+                    ))
+                  ) : (
+                    <div className="md:col-span-2 bg-white p-10 rounded-2xl border border-dashed border-gray-200 text-center">
+                      <p className="text-gray-400 font-medium">No active applications found.</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Active Loans Table */}
@@ -839,21 +889,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
-                        {activeLoans.map((loan) => (
-                          <tr key={loan.id} className="hover:bg-gray-50 transition-colors">
-                            <td className="px-6 py-4 font-semibold text-gray-900">{loan.id}</td>
-                            <td className="px-6 py-4 text-gray-600">{loan.type}</td>
-                            <td className="px-6 py-4 font-bold text-gray-900">{loan.amount}</td>
-                            <td className="px-6 py-4">
-                              <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                loan.status === 'Approved' ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'
-                              }`}>
-                                {loan.status}
-                              </span>
-                            </td>
-                            <td className="px-6 py-4 text-gray-500 text-sm">{loan.date}</td>
+                        {activeLoans.length > 0 ? (
+                          activeLoans.map((loan) => (
+                            <tr key={loan.id} className="hover:bg-gray-50 transition-colors">
+                              <td className="px-6 py-4 font-semibold text-gray-900">{loan.id.slice(-6)}</td>
+                              <td className="px-6 py-4 text-gray-600">{loan.type}</td>
+                              <td className="px-6 py-4 font-bold text-gray-900">₹{parseInt(loan.amount).toLocaleString()}</td>
+                              <td className="px-6 py-4">
+                                <StatusBadge status={loan.status} />
+                              </td>
+                              <td className="px-6 py-4 text-gray-500 text-sm">{loan.date}</td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={5} className="px-6 py-10 text-center text-gray-400">No activity yet.</td>
                           </tr>
-                        ))}
+                        )}
                       </tbody>
                     </table>
                   </div>
@@ -867,7 +919,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <h3 className="text-2xl font-black mb-3">Need more funds?</h3>
                     <p className="text-blue-100 text-sm mb-8 font-medium">Apply for a new loan in just 5 minutes with our instant approval process.</p>
                     <button 
-                      onClick={() => setActiveTab('apply')}
+                      onClick={() => handleApplyNewLoan()}
                       className="w-full bg-white text-infincred-blue py-4 rounded-2xl font-black flex items-center justify-center gap-2 hover:bg-blue-50 transition-all hover:scale-105 shadow-xl"
                     >
                       <Plus className="w-6 h-6" /> Apply New Loan
@@ -931,7 +983,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </>
         ) : activeTab === 'calculator' ? (
-          <LoanCalculator onApply={() => setActiveTab('apply')} />
+          <LoanCalculator onApply={(data) => handleApplyNewLoan(data)} />
         ) : activeTab === 'applications' ? (
           <LoanApplicationsStatus loans={activeLoans} />
         ) : activeTab === 'history' ? (
@@ -941,7 +993,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         ) : activeTab === 'eligibility' ? (
           <LoanEligibility 
             onBack={() => setActiveTab('overview')} 
-            onApply={() => setActiveTab('apply')} 
+            onApply={(data) => handleApplyNewLoan(data)} 
             config={eligibilityConfig}
           />
         ) : activeTab === 'success' ? (
@@ -950,6 +1002,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <LoanApplicationForm 
             onCancel={() => setActiveTab('overview')} 
             onSuccess={() => setActiveTab('success')}
+            initialData={applicationInitialData}
+            user={user}
           />
         )}
       </main>
