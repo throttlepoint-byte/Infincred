@@ -48,146 +48,120 @@ const Navbar = ({ onLoginClick }: { onLoginClick: () => void }) => {
   }, []);
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-md py-3' : 'bg-white/90 backdrop-blur-sm py-5'}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? 'bg-white/90 backdrop-blur-xl shadow-sm py-3' : 'bg-transparent py-6'}`}>
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="flex justify-between items-center">
-          <div className="flex items-center">
-            <div className="flex-shrink-0 flex items-center gap-2">
-              <div className="w-10 h-10 bg-infincred-blue rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-xl">If</span>
+          <div className="flex items-center gap-12">
+            <div className="flex items-center gap-3 group cursor-pointer">
+              <div className="w-10 h-10 bg-infincred-dark rounded-xl flex items-center justify-center group-hover:rotate-12 transition-transform duration-300">
+                <span className="text-white font-black text-xl">If</span>
               </div>
-              <span className="text-2xl font-bold text-infincred-blue tracking-tight">InfinCred</span>
+              <span className="text-2xl font-black text-infincred-dark tracking-tighter">InfinCred</span>
             </div>
-            <div className="hidden md:ml-10 md:flex md:space-x-8">
-              <a href="#" className="text-gray-700 hover:text-infincred-blue px-3 py-2 text-sm font-medium transition-colors">About Us</a>
-              <div className="relative group">
-                <button className="text-gray-700 group-hover:text-infincred-blue px-3 py-2 text-sm font-medium flex items-center gap-1 transition-colors">
-                  Products <ChevronDown className="w-4 h-4" />
-                </button>
-                <div className="absolute left-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                  <div className="py-1">
-                    <a href="#" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Personal Loans</a>
-                    <a href="#" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Student Loans</a>
-                    <a href="#" className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Business Loans</a>
-                  </div>
-                </div>
-              </div>
-              <a href="#" className="text-gray-700 hover:text-infincred-blue px-3 py-2 text-sm font-medium transition-colors">In The News</a>
-              <a href="#" className="text-gray-700 hover:text-infincred-blue px-3 py-2 text-sm font-medium transition-colors">Contact Us</a>
+            <div className="hidden lg:flex items-center space-x-8">
+              <a href="#" className="text-sm font-bold text-gray-500 hover:text-infincred-dark transition-colors">Solutions</a>
+              <a href="#" className="text-sm font-bold text-gray-500 hover:text-infincred-dark transition-colors">Company</a>
+              <a href="#" className="text-sm font-bold text-gray-500 hover:text-infincred-dark transition-colors">Resources</a>
             </div>
           </div>
-          <div className="hidden md:flex items-center space-x-4">
-            <button className="text-infincred-blue font-semibold hover:text-blue-800 px-4 py-2 transition-colors">Pay EMI</button>
-            <button onClick={onLoginClick} className="btn-primary">Login</button>
+          <div className="hidden md:flex items-center gap-6">
+            <button onClick={onLoginClick} className="text-sm font-bold text-infincred-dark hover:opacity-70 transition-opacity">Sign In</button>
+            <button onClick={onLoginClick} className="bg-infincred-dark text-white px-6 py-3 rounded-xl font-bold text-sm hover:shadow-xl hover:shadow-black/10 transition-all active:scale-95">
+              Get Started
+            </button>
           </div>
-          <div className="md:hidden flex items-center">
-            <button onClick={() => setIsOpen(!isOpen)} className="text-gray-700 hover:text-infincred-blue focus:outline-none">
+          <div className="md:hidden">
+            <button onClick={() => setIsOpen(!isOpen)} className="p-2 text-infincred-dark">
               {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
       </div>
-
-      {/* Mobile menu */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div 
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-white border-t border-gray-100 overflow-hidden"
-          >
-            <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-              <a href="#" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-infincred-blue hover:bg-gray-50">About Us</a>
-              <a href="#" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-infincred-blue hover:bg-gray-50">Products</a>
-              <a href="#" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-infincred-blue hover:bg-gray-50">In The News</a>
-              <a href="#" className="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-infincred-blue hover:bg-gray-50">Contact Us</a>
-              <div className="pt-4 pb-3 border-t border-gray-100 flex flex-col gap-2">
-                <button className="w-full text-center text-infincred-blue font-semibold py-2">Pay EMI</button>
-                <button onClick={onLoginClick} className="btn-primary w-full">Login</button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </nav>
   );
 };
 
 const Hero = ({ onApplyClick, onEligibilityClick }: { onApplyClick: () => void, onEligibilityClick: () => void }) => {
   return (
-    <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden">
-      {/* Decorative Blobs */}
-      <div className="absolute top-0 right-0 -z-10 w-1/2 h-full bg-gradient-to-l from-blue-100/50 to-transparent rounded-l-[100px] hidden lg:block"></div>
-      <div className="absolute -top-20 -left-20 w-80 h-80 bg-vibrant-purple/10 rounded-full blur-3xl"></div>
-      <div className="absolute top-1/2 right-0 w-96 h-96 bg-vibrant-pink/10 rounded-full blur-3xl"></div>
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="lg:grid lg:grid-cols-2 lg:gap-12 items-center">
+    <section className="relative min-h-screen flex items-center pt-20 overflow-hidden bg-white">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 w-full">
+        <div className="grid lg:grid-cols-2 gap-16 items-center">
           <motion.div 
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6 }}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           >
-            <h1 className="text-6xl lg:text-8xl font-black text-infincred-dark leading-tight mb-8">
-              Borrow with <span className="vibrant-text">Confidence</span>
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 rounded-full text-infincred-blue font-bold text-xs uppercase tracking-widest mb-8">
+              <ShieldCheck className="w-4 h-4" /> Trusted by 1M+ Indians
+            </div>
+            <h1 className="text-7xl lg:text-9xl font-black text-infincred-dark leading-[0.9] tracking-tighter mb-8">
+              Borrow with <br />
+              <span className="vibrant-text italic">Confidence.</span>
             </h1>
-            <p className="text-xl text-gray-600 mb-12 max-w-lg leading-relaxed font-medium">
+            <p className="text-xl text-gray-500 mb-12 max-w-lg leading-relaxed font-medium">
               Experience the future of finance. New-age tech and analytics-driven NBFC offering tailored loans for your dreams.
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-col sm:flex-row gap-4">
               <button 
                 onClick={onApplyClick}
-                className="btn-primary text-lg px-8 py-4 flex items-center gap-2"
+                className="btn-primary text-lg group"
               >
-                Apply Now <ArrowRight className="w-5 h-5" />
+                Apply for Loan 
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </button>
               <button 
                 onClick={onEligibilityClick}
-                className="btn-secondary text-lg px-8 py-4"
+                className="btn-secondary text-lg"
               >
                 Check Eligibility
               </button>
             </div>
-            <div className="mt-16 flex items-center gap-12">
+            
+            <div className="mt-16 grid grid-cols-3 gap-8 pt-12 border-t border-gray-100">
               <div>
-                <p className="text-4xl font-black text-infincred-blue">1M+</p>
-                <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mt-1">Customers</p>
+                <p className="text-3xl font-black text-infincred-dark">₹10k+</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Disbursed</p>
               </div>
-              <div className="w-px h-12 bg-gray-200"></div>
               <div>
-                <p className="text-4xl font-black text-vibrant-purple">₹10K Cr+</p>
-                <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mt-1">Disbursed</p>
+                <p className="text-3xl font-black text-infincred-dark">24h</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Approval</p>
               </div>
-              <div className="w-px h-12 bg-gray-200"></div>
               <div>
-                <p className="text-4xl font-black text-vibrant-teal">4.5/5</p>
-                <p className="text-xs text-gray-400 uppercase tracking-widest font-bold mt-1">Rating</p>
+                <p className="text-3xl font-black text-infincred-dark">100%</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-1">Digital</p>
               </div>
             </div>
           </motion.div>
+
           <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-12 lg:mt-0 relative"
+            transition={{ duration: 1, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="relative hidden lg:block"
           >
-            <img 
-              src="https://picsum.photos/seed/finance/800/600" 
-              alt="Professional Finance" 
-              className="rounded-3xl shadow-2xl relative z-10"
-              referrerPolicy="no-referrer"
-            />
-            <div className="absolute -bottom-6 -left-6 bg-white p-6 rounded-2xl shadow-xl z-20 flex items-center gap-4 border border-gray-100">
-              <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <div>
-                <p className="font-bold text-gray-900">Secure & Fast</p>
-                <p className="text-sm text-gray-500">100% Digital Process</p>
+            <div className="relative z-10 rounded-[3rem] overflow-hidden shadow-2xl shadow-blue-900/20 rotate-2 hover:rotate-0 transition-transform duration-700">
+              <img 
+                src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?q=80&w=2070&auto=format&fit=crop" 
+                alt="Finance" 
+                className="w-full h-[600px] object-cover"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-infincred-dark/60 to-transparent"></div>
+              <div className="absolute bottom-12 left-12 right-12">
+                <div className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 text-white">
+                  <p className="text-sm font-bold opacity-80 mb-2">Instant Approval</p>
+                  <p className="text-2xl font-black">"Got my business loan approved in under 12 hours. Truly seamless!"</p>
+                  <div className="flex items-center gap-3 mt-4">
+                    <div className="w-8 h-8 bg-blue-500 rounded-full"></div>
+                    <p className="text-sm font-bold">Rajesh Kumar, Entrepreneur</p>
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="absolute -top-6 -right-6 w-32 h-32 bg-infincred-yellow rounded-full -z-10 opacity-20 blur-2xl"></div>
+            
+            {/* Decorative Elements */}
+            <div className="absolute -top-12 -right-12 w-64 h-64 bg-infincred-blue/10 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-vibrant-purple/10 rounded-full blur-3xl animate-pulse"></div>
           </motion.div>
         </div>
       </div>
@@ -195,22 +169,28 @@ const Hero = ({ onApplyClick, onEligibilityClick }: { onApplyClick: () => void, 
   );
 };
 
-const ProductCard = ({ icon: Icon, title, description, onApply, color }: any) => (
+const ProductCard = ({ icon: Icon, title, description, onApply, color, image }: any) => (
   <motion.div 
     whileHover={{ y: -10 }}
-    className="bg-white/80 backdrop-blur-sm p-8 rounded-[2.5rem] border border-white shadow-xl shadow-gray-200/50 group transition-all"
+    className="bg-white rounded-[3rem] border border-gray-100 shadow-xl shadow-gray-200/50 group transition-all overflow-hidden"
   >
-    <div className={`w-16 h-16 ${color} rounded-2xl flex items-center justify-center text-white mb-8 group-hover:scale-110 transition-transform shadow-lg`}>
-      <Icon className="w-8 h-8" />
+    <div className="h-48 overflow-hidden relative">
+      <img src={image} alt={title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" referrerPolicy="no-referrer" />
+      <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent"></div>
+      <div className={`absolute bottom-4 left-8 w-14 h-14 ${color} rounded-2xl flex items-center justify-center text-white shadow-lg`}>
+        <Icon className="w-7 h-7" />
+      </div>
     </div>
-    <h3 className="text-2xl font-black mb-4 text-gray-900 tracking-tight">{title}</h3>
-    <p className="text-gray-500 mb-8 font-medium leading-relaxed line-clamp-3">{description}</p>
-    <button 
-      onClick={onApply}
-      className="text-infincred-blue font-black flex items-center gap-2 group-hover:gap-4 transition-all"
-    >
-      Apply Now <ArrowRight className="w-5 h-5" />
-    </button>
+    <div className="p-8 pt-4">
+      <h3 className="text-2xl font-black mb-3 text-gray-900 tracking-tight">{title}</h3>
+      <p className="text-gray-500 mb-8 font-medium leading-relaxed line-clamp-2">{description}</p>
+      <button 
+        onClick={onApply}
+        className="w-full py-4 bg-gray-50 text-infincred-dark rounded-2xl font-black flex items-center justify-center gap-2 group-hover:bg-infincred-dark group-hover:text-white transition-all"
+      >
+        Apply Now <ArrowRight className="w-5 h-5" />
+      </button>
+    </div>
   </motion.div>
 );
 
@@ -219,38 +199,44 @@ const ProductGrid = ({ onApply }: { onApply: () => void }) => {
     {
       icon: User,
       title: "Personal Loans",
-      description: "Quick personal loans for all your needs with minimal documentation and fast approval.",
-      color: "bg-gradient-to-br from-blue-500 to-blue-700"
+      description: "Tailored financial solutions for your personal needs, from home renovation to medical emergencies.",
+      color: "bg-blue-600",
+      image: "https://images.unsplash.com/photo-1573163281530-5be9c89b997e?q=80&w=2070&auto=format&fit=crop"
     },
     {
       icon: GraduationCap,
-      title: "Student Loans",
-      description: "Comprehensive education loans for domestic and international studies to fuel your dreams.",
-      color: "bg-gradient-to-br from-purple-500 to-purple-700"
+      title: "Education Loans",
+      description: "Invest in your future with our flexible student loans covering tuition, living expenses, and more.",
+      color: "bg-purple-600",
+      image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=2070&auto=format&fit=crop"
     },
     {
       icon: Briefcase,
       title: "Business Loans",
-      description: "Customized financing solutions for MSMEs and startups to scale their operations.",
-      color: "bg-gradient-to-br from-orange-500 to-orange-700"
+      description: "Fuel your business growth with our quick and hassle-free working capital and expansion loans.",
+      color: "bg-teal-600",
+      image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2015&auto=format&fit=crop"
     },
     {
       icon: Home,
       title: "Loan Against Property",
       description: "Unlock the value of your property with our flexible secured loan options.",
-      color: "bg-gradient-to-br from-emerald-500 to-emerald-700"
+      color: "bg-emerald-600",
+      image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2073&auto=format&fit=crop"
     },
     {
       icon: Building2,
       title: "School Financing",
       description: "Specialized infrastructure and working capital loans for educational institutions.",
-      color: "bg-gradient-to-br from-pink-500 to-pink-700"
+      color: "bg-pink-600",
+      image: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop"
     },
     {
       icon: Globe,
       title: "Embedded Financing",
       description: "Seamlessly integrate credit into your platform with our advanced API solutions.",
-      color: "bg-gradient-to-br from-cyan-500 to-cyan-700"
+      color: "bg-cyan-600",
+      image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop"
     }
   ];
 
@@ -259,9 +245,9 @@ const ProductGrid = ({ onApply }: { onApply: () => void }) => {
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] bg-blue-50 rounded-full blur-3xl opacity-50"></div>
       </div>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="text-center mb-20">
-          <h2 className="text-5xl lg:text-6xl font-black mb-6 text-gray-900 tracking-tight">Our Loan Products</h2>
+          <h2 className="text-5xl lg:text-7xl font-black mb-6 text-infincred-dark tracking-tighter">Financial Solutions for <span className="vibrant-text italic">Every Need.</span></h2>
           <p className="text-xl text-gray-500 max-w-2xl mx-auto font-medium">
             Tailored financial solutions designed to help you achieve your personal and professional goals.
           </p>
@@ -275,6 +261,7 @@ const ProductGrid = ({ onApply }: { onApply: () => void }) => {
               description={product.description} 
               onApply={onApply} 
               color={product.color}
+              image={product.image}
             />
           ))}
         </div>
@@ -289,32 +276,35 @@ const NewsSection = () => {
       title: "InfinCred Finance appoints Gaurav Maheshwari as CFO",
       source: "Entrackr",
       date: "Feb 15, 2024",
-      link: "#"
+      link: "#",
+      image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?q=80&w=2071&auto=format&fit=crop"
     },
     {
       title: "Former Standard Chartered CFO joins InfinCred Finance",
       source: "Economic Times",
       date: "Feb 12, 2024",
-      link: "#"
+      link: "#",
+      image: "https://images.unsplash.com/photo-1551836022-d5d88e9218df?q=80&w=2070&auto=format&fit=crop"
     },
     {
       title: "How InfinCred views the issue of peer recognition",
       source: "BW People",
       date: "Feb 10, 2024",
-      link: "#"
+      link: "#",
+      image: "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=2070&auto=format&fit=crop"
     }
   ];
 
   return (
     <section className="py-32 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-6">
+      <div className="max-w-7xl mx-auto px-6 lg:px-8">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-20 gap-6">
           <div>
-            <h2 className="text-5xl lg:text-6xl font-black mb-6 text-gray-900 tracking-tight">In The News</h2>
+            <h2 className="text-5xl lg:text-7xl font-black mb-6 text-infincred-dark tracking-tighter">In The <span className="vibrant-text italic">News.</span></h2>
             <p className="text-xl text-gray-500 font-medium">Stay updated with the latest happenings at InfinCred.</p>
           </div>
-          <button className="flex items-center gap-3 text-infincred-blue font-black text-lg hover:gap-5 transition-all">
-            View All News <ArrowRight className="w-6 h-6" />
+          <button className="flex items-center gap-3 text-infincred-dark font-black text-lg hover:gap-5 transition-all group">
+            View All News <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
           </button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
@@ -323,13 +313,18 @@ const NewsSection = () => {
               key={index}
               href={item.link}
               whileHover={{ y: -10 }}
-              className="group p-10 rounded-[2.5rem] bg-slate-50 border border-gray-100 hover:bg-white hover:shadow-2xl hover:shadow-blue-100 transition-all"
+              className="group flex flex-col rounded-[3rem] bg-gray-50 border border-gray-100 hover:bg-white hover:shadow-2xl hover:shadow-blue-900/5 transition-all overflow-hidden"
             >
-              <p className="text-xs font-black text-infincred-blue uppercase tracking-[0.2em] mb-4">{item.source}</p>
-              <h3 className="text-2xl font-black mb-6 text-gray-900 leading-tight group-hover:text-infincred-blue transition-colors">{item.title}</h3>
-              <div className="flex items-center justify-between mt-auto pt-6 border-t border-gray-200">
-                <span className="text-sm text-gray-400 font-bold">{item.date}</span>
-                <ArrowRight className="w-5 h-5 text-gray-300 group-hover:text-infincred-blue transition-colors" />
+              <div className="h-48 overflow-hidden">
+                <img src={item.image} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" referrerPolicy="no-referrer" />
+              </div>
+              <div className="p-10 flex flex-col flex-grow">
+                <p className="text-xs font-black text-infincred-blue uppercase tracking-[0.2em] mb-4">{item.source}</p>
+                <h3 className="text-2xl font-black mb-6 text-gray-900 leading-tight group-hover:text-infincred-blue transition-colors">{item.title}</h3>
+                <div className="flex items-center justify-between mt-auto pt-6 border-t border-gray-200">
+                  <span className="text-sm text-gray-400 font-bold">{item.date}</span>
+                  <ArrowRight className="w-5 h-5 text-gray-300 group-hover:text-infincred-blue transition-colors" />
+                </div>
               </div>
             </motion.a>
           ))}

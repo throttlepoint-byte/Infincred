@@ -1,50 +1,59 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   
-  /* Core Branding - High Contrast */
+  /* Core Branding - High Contrast & Premium */
   --color-infincred-blue: #004a99;
-  --color-infincred-blue-dark: #003366;
+  --color-infincred-blue-dark: #002d5e;
   --color-infincred-blue-light: #0066cc;
   
   --color-infincred-yellow: #ffc107;
-  --color-infincred-dark: #111827; /* Slate 900 for better contrast */
+  --color-infincred-dark: #0a0a0a; /* Pure black for luxury feel */
   
   /* Vibrant Accents */
-  --color-vibrant-purple: #8b5cf6; /* Violet 500 */
-  --color-vibrant-pink: #ec4899;   /* Pink 500 */
-  --color-vibrant-teal: #14b8a6;   /* Teal 500 */
-  --color-vibrant-orange: #f97316; /* Orange 500 */
+  --color-vibrant-purple: #7c3aed; /* Violet 600 */
+  --color-vibrant-pink: #db2777;   /* Pink 600 */
+  --color-vibrant-teal: #0d9488;   /* Teal 600 */
+  --color-vibrant-orange: #ea580c; /* Orange 600 */
   
   /* Semantic Colors */
-  --color-success: #10b981;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
-  --color-info: #3b82f6;
+  --color-success: #059669;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
+  --color-info: #2563eb;
+
+  --radius-4xl: 2rem;
+  --radius-5xl: 3rem;
 }
 
 @layer base {
   body {
-    @apply font-sans text-infincred-dark bg-slate-50;
+    @apply font-sans text-infincred-dark bg-[#f8fafc] selection:bg-infincred-blue/10 selection:text-infincred-blue;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight;
   }
 }
 
 .glass-nav {
-  @apply bg-white/70 backdrop-blur-xl border-b border-white/20 sticky top-0 z-50;
+  @apply bg-white/80 backdrop-blur-2xl border-b border-white/20 sticky top-0 z-50;
 }
 
 .btn-primary {
-  @apply bg-gradient-to-r from-infincred-blue to-blue-700 text-white px-6 py-3 rounded-xl font-bold transition-all hover:shadow-lg hover:shadow-blue-200 active:scale-95;
+  @apply bg-infincred-dark text-white px-8 py-4 rounded-2xl font-bold transition-all hover:shadow-2xl hover:shadow-black/10 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
 .btn-secondary {
-  @apply border-2 border-infincred-blue/20 text-infincred-blue px-6 py-3 rounded-xl font-bold transition-all hover:bg-blue-50 active:scale-95 bg-white;
+  @apply border-2 border-gray-200 text-gray-900 px-8 py-4 rounded-2xl font-bold transition-all hover:bg-gray-50 hover:border-gray-300 active:scale-95 bg-white flex items-center justify-center gap-2;
 }
 
-.card-hover {
-  @apply transition-all duration-500 hover:shadow-2xl hover:shadow-blue-100 hover:-translate-y-2 border border-white rounded-3xl p-8 bg-white/80 backdrop-blur-sm;
+.card-premium {
+  @apply bg-white border border-gray-100 rounded-[2.5rem] p-8 shadow-sm hover:shadow-2xl hover:shadow-blue-900/5 transition-all duration-500 hover:-translate-y-1;
 }
 
 .vibrant-gradient {
@@ -52,16 +61,31 @@
 }
 
 .vibrant-text {
-  @apply bg-clip-text text-transparent bg-gradient-to-r from-infincred-blue to-vibrant-purple font-extrabold;
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-infincred-blue to-vibrant-purple font-black;
+}
+
+.bento-grid {
+  @apply grid grid-cols-1 md:grid-cols-12 gap-6;
+}
+
+.bento-item {
+  @apply bg-white border border-gray-100 rounded-[2rem] p-8 shadow-sm hover:shadow-xl transition-all duration-300;
 }
 
 @layer utilities {
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-4px); }
-    75% { transform: translateX(4px); }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
   }
-  .animate-shake {
-    animation: shake 0.2s ease-in-out 0s 2;
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+  .animate-pulse-soft {
+    animation: pulse-soft 3s ease-in-out infinite;
   }
 }

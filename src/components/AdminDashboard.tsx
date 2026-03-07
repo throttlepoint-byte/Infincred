@@ -41,14 +41,14 @@ interface AdminDashboardProps {
 const SidebarItem = ({ icon: Icon, label, active, onClick }: any) => (
   <button 
     onClick={onClick}
-    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-bold ${
+    className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all font-bold group ${
       active 
-        ? 'vibrant-gradient text-white shadow-lg shadow-blue-200 scale-105' 
-        : 'text-gray-500 hover:bg-white hover:text-infincred-blue hover:shadow-sm'
+        ? 'bg-infincred-dark text-white shadow-xl shadow-black/10 scale-[1.02]' 
+        : 'text-gray-500 hover:bg-gray-50 hover:text-infincred-dark'
     }`}
   >
-    <Icon className="w-5 h-5" />
-    <span>{label}</span>
+    <Icon className={`w-5 h-5 transition-transform duration-300 ${active ? 'scale-110' : 'group-hover:scale-110'}`} />
+    <span className="text-sm">{label}</span>
   </button>
 );
 
@@ -133,19 +133,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="flex min-h-screen bg-[#F8F9FA] font-sans">
       {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-100 p-6 hidden lg:flex flex-col">
-        <div className="flex items-center gap-2 mb-10">
-          <div className="w-8 h-8 bg-infincred-blue rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-lg">If</span>
+      <aside className="w-72 bg-white border-r border-gray-100 hidden lg:flex flex-col sticky top-0 h-screen p-8">
+        <div className="flex items-center gap-3 group cursor-pointer mb-12">
+          <div className="w-10 h-10 bg-infincred-dark rounded-xl flex items-center justify-center group-hover:rotate-12 transition-transform duration-300">
+            <span className="text-white font-black text-xl">If</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-xl font-bold text-infincred-blue tracking-tight leading-none">InfinCred</span>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">Admin Panel</span>
+            <span className="text-2xl font-black text-infincred-dark tracking-tighter leading-none">InfinCred</span>
+            <span className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mt-1">Admin Panel</span>
           </div>
         </div>
-
+        
         <nav className="flex-grow space-y-2">
           <SidebarItem 
             icon={LayoutDashboard} 
@@ -188,37 +188,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="mt-auto pt-6 border-t border-gray-100">
           <button 
             onClick={onLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-all font-semibold"
+            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all font-bold group"
           >
-            <LogOut className="w-5 h-5" />
-            <span>Logout</span>
+            <LogOut className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="text-sm">Sign Out</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-grow p-4 lg:p-8 overflow-y-auto">
+      <main className="flex-1 p-6 lg:p-10 max-w-7xl mx-auto w-full overflow-y-auto">
         {/* Header */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-10">
+        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-12">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
-            <p className="text-gray-500">Welcome back, {user.name}. Here's the platform overview.</p>
+            <h1 className="text-4xl font-black text-infincred-dark tracking-tight mb-2">
+              Admin <span className="vibrant-text italic">Dashboard.</span>
+            </h1>
+            <p className="text-gray-500 font-medium">Manage applications, users, and platform settings.</p>
           </div>
-          <div className="flex items-center gap-4 w-full md:w-auto">
-            <div className="relative flex-grow md:flex-grow-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          
+          <div className="flex items-center gap-4">
+            <div className="hidden md:flex items-center bg-white border border-gray-200 rounded-2xl px-4 py-2.5 focus-within:ring-2 focus-within:ring-infincred-blue/20 transition-all">
+              <Search className="w-5 h-5 text-gray-400 mr-2" />
               <input 
                 type="text" 
-                placeholder="Search applications..." 
-                className="pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-infincred-blue/20 w-full"
+                placeholder="Search anything..." 
+                className="bg-transparent border-none focus:outline-none text-sm font-medium w-48"
               />
             </div>
-            <button className="p-2 bg-white border border-gray-200 rounded-xl text-gray-500 hover:text-infincred-blue relative">
+            <button 
+              onClick={() => alert('No new notifications')}
+              className="p-3 bg-white border border-gray-200 rounded-2xl text-gray-500 hover:text-infincred-dark relative transition-all hover:shadow-md"
+            >
               <Bell className="w-5 h-5" />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+              <span className="absolute top-3 right-3 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
             </button>
-            <div className="w-10 h-10 bg-gray-900 rounded-full flex items-center justify-center text-white font-bold">
-              A
+            <div className="w-12 h-12 bg-infincred-dark rounded-2xl flex items-center justify-center text-white font-black shadow-lg shadow-black/10">
+              {user.name[0]}
             </div>
           </div>
         </header>
