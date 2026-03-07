@@ -111,6 +111,20 @@ export const syncUser = async (userData: any) => {
   }
 };
 
+export const getUser = async (uid: string): Promise<any> => {
+  if (!db) return null;
+  try {
+    const userRef = doc(db, USERS_COLLECTION, uid);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      return { id: userSnap.id, ...userSnap.data() };
+    }
+  } catch (error) {
+    console.error("Error getting user:", error);
+  }
+  return null;
+};
+
 export const getAllUsers = (callback: (users: any[]) => void) => {
   if (!db) {
     callback([]);
@@ -129,6 +143,16 @@ export const deleteUser = async (userId: string) => {
     await deleteDoc(doc(db, USERS_COLLECTION, userId));
   } catch (error) {
     console.error("Error deleting user:", error);
+  }
+};
+
+export const updateUserDetails = async (userId: string, data: any) => {
+  if (!db) return;
+  try {
+    const userRef = doc(db, USERS_COLLECTION, userId);
+    await updateDoc(userRef, data);
+  } catch (error) {
+    console.error("Error updating user details:", error);
   }
 };
 

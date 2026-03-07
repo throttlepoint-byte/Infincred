@@ -5,9 +5,8 @@ import { auth } from '../lib/firebase';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
-  signInWithPhoneNumber,
-  RecaptchaVerifier
 } from 'firebase/auth';
+import { getUser } from '../services/firestoreService';
 
 interface LoginProps {
   onLogin: (user: any) => void;
@@ -65,10 +64,13 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBack, config }) => {
         } else {
           try {
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
+            const firestoreUser = await getUser(userCredential.user.uid);
+            const isAdmin = email === 'admin@infincred.in' || firestoreUser?.role === 'admin';
+            
             onLogin({ 
-              name: email.split('@')[0], 
+              name: firestoreUser?.name || email.split('@')[0], 
               email: userCredential.user.email, 
-              role: email === 'admin@infincred.in' ? 'admin' : 'user',
+              role: isAdmin ? 'admin' : 'user',
               uid: userCredential.user.uid 
             });
           } catch (err: any) {

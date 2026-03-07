@@ -33,7 +33,7 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { LoanEligibility } from './components/LoanEligibility';
 import { auth } from './lib/firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { syncUser, getSettings, updateSettings, subscribeToSettings } from './services/firestoreService';
+import { syncUser, getSettings, updateSettings, subscribeToSettings, getUser } from './services/firestoreService';
 
 type ViewState = 'landing' | 'login' | 'dashboard' | 'admin' | 'eligibility';
 
@@ -444,9 +444,12 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       setLoading(true);
       if (firebaseUser) {
-        const isAdmin = firebaseUser.email === 'admin@infincred.in';
+        // Fetch user data from Firestore to get the correct role
+        const firestoreUser = await getUser(firebaseUser.uid);
+        const isAdmin = firebaseUser.email === 'admin@infincred.in' || firestoreUser?.role === 'admin';
+        
         const userData = {
-          name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
+          name: firestoreUser?.name || firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
           email: firebaseUser.email,
           role: isAdmin ? 'admin' : 'user',
           uid: firebaseUser.uid
@@ -456,7 +459,7 @@ export default function App() {
         await syncUser(userData);
 
         setView(prev => {
-          if (prev === 'login' || prev === 'landing') {
+          if (prev === 'login' || prev === 'landing' || (prev === 'dashboard' && isAdmin)) {
             return isAdmin ? 'admin' : 'dashboard';
           }
           return prev;

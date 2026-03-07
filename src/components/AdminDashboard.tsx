@@ -15,10 +15,14 @@ import {
   ShieldCheck,
   Trash2,
   Mail,
-  Calendar
+  Calendar,
+  UserCog,
+  Edit2,
+  UserCheck,
+  AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { getAllLoans, updateLoanStatus, deleteLoan, getAllUsers, deleteUser } from '../services/firestoreService';
+import { getAllLoans, updateLoanStatus, deleteLoan, getAllUsers, deleteUser, updateUserDetails } from '../services/firestoreService';
 
 interface AdminDashboardProps {
   user: any;
@@ -85,6 +89,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [allUsers, setAllUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [editForm, setEditForm] = useState({ name: '', role: '' });
+  const [userToDelete, setUserToDelete] = useState<any>(null);
+  const [loanToDelete, setLoanToDelete] = useState<any>(null);
+  const [userSearch, setUserSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('all');
 
   useEffect(() => {
     const unsubLoans = getAllLoans((loans) => {
@@ -109,13 +119,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleDeleteLoan = async (loanId: string) => {
-    if (window.confirm('Are you sure you want to delete this application?')) {
-      try {
-        await deleteLoan(loanId);
-      } catch (error) {
-        console.error('Error deleting loan:', error);
-      }
-    }
+    const loan = allApplications.find(l => l.id === loanId);
+    if (loan) setLoanToDelete(loan);
   };
 
   const stats = {
@@ -159,6 +164,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             label="Customers" 
             active={activeTab === 'customers'} 
             onClick={() => setActiveTab('customers')}
+          />
+          <SidebarItem 
+            icon={UserCog} 
+            label="User Management" 
+            active={activeTab === 'users'} 
+            onClick={() => setActiveTab('users')}
           />
           <SidebarItem 
             icon={BarChart3} 
@@ -234,16 +245,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               />
               <AdminStatCard 
                 label="Total Customers" 
-                value={stats.totalCustomers.toLocaleString()} 
+                value={allUsers.filter(u => u.role === 'user').length.toLocaleString()} 
                 trend="+12.1%" 
                 icon={Users} 
                 color="bg-green-50 text-green-600" 
                 gradient="bg-green-600"
               />
               <AdminStatCard 
-                label="Pending Approvals" 
-                value={stats.pendingApps.toLocaleString()} 
-                icon={Clock} 
+                label="Total Users" 
+                value={allUsers.length.toLocaleString()} 
+                trend="+8.5%" 
+                icon={UserCog} 
                 color="bg-orange-50 text-orange-600" 
                 gradient="bg-orange-600"
               />
@@ -388,63 +400,200 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         ) : activeTab === 'customers' ? (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-gray-100">
-              <h3 className="font-bold text-gray-900">All Customers</h3>
+            <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div>
+                <h3 className="font-bold text-gray-900">All Customers</h3>
+                <p className="text-xs text-gray-500 font-medium">Manage your registered loan customers.</p>
+              </div>
+              <div className="relative w-full md:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input 
+                  type="text" 
+                  placeholder="Search customers..." 
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  className="pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-infincred-blue/20 w-full text-sm"
+                />
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
-                    <th className="px-6 py-4 font-bold">Name</th>
-                    <th className="px-6 py-4 font-bold">Email</th>
-                    <th className="px-6 py-4 font-bold">Role</th>
-                    <th className="px-6 py-4 font-bold">Joined</th>
-                    <th className="px-6 py-4 font-bold">Last Login</th>
-                    <th className="px-6 py-4 font-bold">Actions</th>
+                  <tr className="bg-gray-50 text-gray-500 text-[10px] uppercase tracking-widest">
+                    <th className="px-6 py-4 font-black">Customer</th>
+                    <th className="px-6 py-4 font-black">Contact Info</th>
+                    <th className="px-6 py-4 font-black">Joined</th>
+                    <th className="px-6 py-4 font-black">Last Login</th>
+                    <th className="px-6 py-4 font-black">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {allUsers.map((u) => (
+                  {allUsers
+                    .filter(u => u.role === 'user')
+                    .filter(u => 
+                      u.name.toLowerCase().includes(userSearch.toLowerCase()) || 
+                      u.email.toLowerCase().includes(userSearch.toLowerCase())
+                    )
+                    .map((u) => (
                     <tr key={u.id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-6 py-4">
                         <button 
                           onClick={() => setSelectedUser(u)}
                           className="flex items-center gap-3 group text-left"
                         >
-                          <div className="w-8 h-8 bg-blue-50 rounded-full flex items-center justify-center text-infincred-blue font-bold text-xs group-hover:bg-infincred-blue group-hover:text-white transition-colors">
+                          <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center text-infincred-blue font-bold text-sm group-hover:bg-infincred-blue group-hover:text-white transition-colors">
                             {u.name[0]}
                           </div>
-                          <span className="font-semibold text-gray-900 group-hover:text-infincred-blue transition-colors">{u.name}</span>
+                          <div>
+                            <span className="font-bold text-gray-900 group-hover:text-infincred-blue transition-colors block">{u.name}</span>
+                            <span className="text-[10px] text-gray-400 font-mono">{u.id.slice(0, 8)}...</span>
+                          </div>
                         </button>
                       </td>
-                      <td className="px-6 py-4 text-gray-600 flex items-center gap-2">
-                        <Mail className="w-4 h-4 text-gray-400" />
-                        {u.email}
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-2 text-sm text-gray-600">
+                            <Mail className="w-3 h-3 text-gray-400" />
+                            {u.email}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                          <Calendar className="w-3 h-3 text-gray-400" />
+                          {u.createdAt?.toDate ? u.createdAt.toDate().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A'}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="text-sm text-gray-600 font-medium">
+                            {u.lastLogin?.toDate ? u.lastLogin.toDate().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : 'N/A'}
+                          </span>
+                          <span className="text-[10px] text-gray-400">
+                            {u.lastLogin?.toDate ? u.lastLogin.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex gap-2">
+                          <button 
+                            onClick={() => setSelectedUser(u)}
+                            className="p-2 text-gray-400 hover:text-infincred-blue hover:bg-blue-50 rounded-lg transition-colors"
+                            title="View Details"
+                          >
+                            <FileText className="w-5 h-5" />
+                          </button>
+                          <button 
+                            onClick={() => setUserToDelete(u)}
+                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete User"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : activeTab === 'users' ? (
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+              <div>
+                <h3 className="font-bold text-gray-900">User Management</h3>
+                <p className="text-xs text-gray-500 font-medium">Manage platform administrators and staff.</p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                <select 
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none text-sm font-bold"
+                >
+                  <option value="all">All Roles</option>
+                  <option value="admin">Admins</option>
+                  <option value="user">Standard Users</option>
+                </select>
+                <div className="relative flex-grow">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input 
+                    type="text" 
+                    placeholder="Search by name or email..." 
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-infincred-blue/20 w-full text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-500 text-[10px] uppercase tracking-widest">
+                    <th className="px-6 py-4 font-black">User</th>
+                    <th className="px-6 py-4 font-black">Role</th>
+                    <th className="px-6 py-4 font-black">Access Status</th>
+                    <th className="px-6 py-4 font-black">Last Activity</th>
+                    <th className="px-6 py-4 font-black">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {allUsers
+                    .filter(u => roleFilter === 'all' || u.role === roleFilter)
+                    .filter(u => 
+                      u.name.toLowerCase().includes(userSearch.toLowerCase()) || 
+                      u.email.toLowerCase().includes(userSearch.toLowerCase())
+                    )
+                    .map((u) => (
+                    <tr key={u.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${u.role === 'admin' ? 'bg-purple-50 text-purple-600' : 'bg-blue-50 text-infincred-blue'}`}>
+                            {u.name[0]}
+                          </div>
+                          <div>
+                            <p className="font-bold text-gray-900">{u.name}</p>
+                            <p className="text-[10px] text-gray-400 font-mono">{u.email}</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-widest ${u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-700'}`}>
                           {u.role}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-gray-500 text-sm flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-gray-400" />
-                        {u.createdAt?.toDate ? u.createdAt.toDate().toLocaleDateString() : 'N/A'}
-                      </td>
-                      <td className="px-6 py-4 text-gray-500 text-sm">
-                        {u.lastLogin?.toDate ? u.lastLogin.toDate().toLocaleString() : 'N/A'}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${u.lastLogin ? 'bg-green-500' : 'bg-gray-300'}`}></div>
+                          <span className="text-xs font-bold text-gray-500">{u.lastLogin ? 'Active' : 'Never Logged In'}</span>
+                        </div>
                       </td>
                       <td className="px-6 py-4">
-                        <button 
-                          onClick={async () => {
-                            if (window.confirm('Are you sure you want to delete this user?')) {
-                              await deleteUser(u.id);
-                            }
-                          }}
-                          className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete User"
-                        >
-                          <Trash2 className="w-5 h-5" />
-                        </button>
+                        <span className="text-xs text-gray-500 font-medium">
+                          {u.lastLogin?.toDate ? u.lastLogin.toDate().toLocaleDateString() : 'N/A'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex gap-2">
+                          <button 
+                            onClick={() => {
+                              setEditingUser(u);
+                              setEditForm({ name: u.name, role: u.role });
+                            }}
+                            className="p-2 text-gray-400 hover:text-infincred-blue hover:bg-blue-50 rounded-xl transition-all"
+                            title="Edit User"
+                          >
+                            <Edit2 className="w-5 h-5" />
+                          </button>
+                          <button 
+                            onClick={() => setUserToDelete(u)}
+                            className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
+                            title="Delete User"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -708,15 +857,131 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   Close
                 </button>
                 <button 
-                  onClick={async () => {
-                    if (window.confirm('Are you sure you want to delete this user and all their data?')) {
-                      await deleteUser(selectedUser.id);
-                      setSelectedUser(null);
-                    }
-                  }}
+                  onClick={() => setUserToDelete(selectedUser)}
                   className="px-8 py-3 bg-red-50 text-red-600 border border-red-100 rounded-2xl font-black hover:bg-red-100 transition-all flex items-center gap-2"
                 >
                   <Trash2 className="w-5 h-5" /> Delete User
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Edit User Modal */}
+      <AnimatePresence>
+        {editingUser && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setEditingUser(null)}
+              className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"
+            ></motion.div>
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl relative z-10 overflow-hidden"
+            >
+              <div className="p-8 border-b border-gray-100 bg-gray-50/50">
+                <h3 className="text-2xl font-black text-gray-900 tracking-tight">Edit User</h3>
+                <p className="text-gray-500 font-medium">Update user information and permissions.</p>
+              </div>
+              <div className="p-8 space-y-6">
+                <div>
+                  <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Full Name</label>
+                  <input 
+                    type="text" 
+                    value={editForm.name}
+                    onChange={(e) => setEditForm({...editForm, name: e.target.value})}
+                    className="w-full px-4 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-4 focus:ring-infincred-blue/10 transition-all font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">User Role</label>
+                  <select 
+                    value={editForm.role}
+                    onChange={(e) => setEditForm({...editForm, role: e.target.value})}
+                    className="w-full px-4 py-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none focus:ring-4 focus:ring-infincred-blue/10 transition-all font-bold appearance-none"
+                  >
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+              </div>
+              <div className="p-8 border-t border-gray-100 bg-gray-50/50 flex gap-4">
+                <button 
+                  onClick={() => setEditingUser(null)}
+                  className="flex-1 py-4 bg-white border border-gray-200 rounded-2xl font-black text-gray-600 hover:bg-gray-50 transition-all"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={async () => {
+                    await updateUserDetails(editingUser.id, editForm);
+                    setEditingUser(null);
+                  }}
+                  className="flex-1 py-4 vibrant-gradient text-white rounded-2xl font-black shadow-lg shadow-blue-200 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                >
+                  <UserCheck className="w-5 h-5" /> Save Changes
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Confirmation Modal */}
+      <AnimatePresence>
+        {(userToDelete || loanToDelete) && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => { setUserToDelete(null); setLoanToDelete(null); }}
+              className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"
+            ></motion.div>
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl relative z-10 overflow-hidden"
+            >
+              <div className="p-8 border-b border-gray-100 bg-red-50/30">
+                <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center text-red-600 mb-4">
+                  <AlertCircle className="w-8 h-8" />
+                </div>
+                <h3 className="text-2xl font-black text-gray-900 tracking-tight">Confirm Deletion</h3>
+                <p className="text-gray-500 font-medium">
+                  {userToDelete 
+                    ? `Are you sure you want to delete user "${userToDelete.name}"? This action cannot be undone.` 
+                    : "Are you sure you want to delete this loan application? This action cannot be undone."}
+                </p>
+              </div>
+              <div className="p-8 border-t border-gray-100 bg-gray-50/50 flex gap-4">
+                <button 
+                  onClick={() => { setUserToDelete(null); setLoanToDelete(null); }}
+                  className="flex-1 py-4 bg-white border border-gray-200 rounded-2xl font-black text-gray-600 hover:bg-gray-50 transition-all"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={async () => {
+                    if (userToDelete) {
+                      await deleteUser(userToDelete.id);
+                      if (selectedUser?.id === userToDelete.id) setSelectedUser(null);
+                      setUserToDelete(null);
+                    } else if (loanToDelete) {
+                      await deleteLoan(loanToDelete.id);
+                      setLoanToDelete(null);
+                    }
+                  }}
+                  className="flex-1 py-4 bg-red-600 text-white rounded-2xl font-black shadow-lg shadow-red-200 hover:scale-105 transition-all flex items-center justify-center gap-2"
+                >
+                  <Trash2 className="w-5 h-5" /> Delete
                 </button>
               </div>
             </motion.div>
